@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>flo.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#f7f7f4; --card:#fff; --text:#101010; --muted:#777771; --line:#e8e8e0; --soft:#f0f0ea; --black:#000; --radius:24px; }
+    body { font-family:"DM Sans", Arial, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+    button,input,textarea { font-family:inherit; }
+    button { border:none; cursor:pointer; }
+    .custom-select,.color-picker { position:relative; }
+    .select-button,.color-button { width:100%; height:46px; min-height:46px; border:1px solid var(--line); background:#fbfbfa; border-radius:16px; padding:0 14px; font-size:14px; font-weight:400; line-height:1; color:var(--text); display:flex; align-items:center; justify-content:space-between; gap:12px; transition:.2s ease; }
+    .select-button:hover,.select-button.open,.color-button:hover { border-color:var(--black); background:white; }
+    .select-arrow { color:var(--muted); font-size:14px; transform:translateY(-1px); }
+    .select-menu { position:absolute; left:0; right:0; top:calc(100% + 6px); background:white; border:1px solid var(--line); border-radius:18px; padding:6px; box-shadow:0 18px 45px rgba(0,0,0,.08); display:none; z-index:5; }
+    .select-menu.show { display:grid; gap:4px; }
+    .select-option { background:transparent; border-radius:13px; padding:11px 12px; text-align:left; font-size:14px; color:var(--text); }
+    .select-option:hover,.select-option.active { background:var(--soft); }
+    .color-preview { width:18px; height:18px; border-radius:50%; background:#111; border:1px solid rgba(0,0,0,.08); flex:0 0 auto; }
+    .color-input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .page { width:min(1180px, calc(100% - 32px)); margin:0 auto; padding:28px 0 50px; }
+    .home-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:32px; }
+    .home-card { width:min(760px,100%); background:var(--card); border:1px solid var(--line); border-radius:34px; padding:clamp(34px,7vw,76px); transform:translateY(-26px); box-shadow:0 28px 80px rgba(0,0,0,.05); }
+    .home-title { font-size:clamp(64px,13vw,138px); line-height:.85; letter-spacing:-.045em; font-weight:600; margin-bottom:26px; }
+    .home-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .primary-btn,.secondary-btn,.small-btn,.icon-btn,.view-btn { border-radius:999px; transition:.2s ease; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; color:var(--text); }
+    .primary-btn { background:var(--black); color:white; padding:14px 20px; font-weight:600; }
+    .secondary-btn,.small-btn,.icon-btn,.view-btn { background:var(--soft); padding:11px 15px; font-weight:500; }
+    .primary-btn:hover,.secondary-btn:hover,.small-btn:hover,.icon-btn:hover,.view-btn:hover { transform:translateY(-1px); box-shadow:0 12px 24px rgba(0,0,0,.08); }
+    .calendar-page,.reminders-page,.kanban-page,.diary-page { display:none; }
+    body.show-calendar .home-page,body.show-reminders .home-page,body.show-kanban .home-page,body.show-diary .home-page { display:none; }
+    body.show-calendar .calendar-page,body.show-reminders .reminders-page,body.show-kanban .kanban-page,body.show-diary .diary-page { display:block; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+    .brandless-title { font-size:clamp(42px,8vw,90px); letter-spacing:-.09em; line-height:.9; font-weight:600; }
+    .top-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .layout { display:grid; grid-template-columns:1fr 360px; gap:18px; align-items:start; }
+    .panel,.side-card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 18px 45px rgba(0,0,0,.04); }
+    .panel { padding:22px; min-height:680px; }
+    .calendar-head { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:18px; }
+    .month-title { font-size:28px; font-weight:600; letter-spacing:-.055em; }
+    .btn-row,.view-switcher { display:flex; gap:8px; flex-wrap:wrap; }
+    .view-switcher { margin-bottom:18px; background:#f5f5f1; padding:6px; border-radius:999px; width:fit-content; }
+    .view-btn { background:transparent; padding:9px 14px; color:var(--muted); box-shadow:none; }
+    .view-btn.active { background:var(--black); color:white; }
+    .view-btn:hover { box-shadow:none; }
+    .weekdays,.month-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:8px; }
+    .weekdays { margin-bottom:8px; }
+    .weekdays div { text-align:center; color:var(--muted); font-size:12px; padding:8px 0; text-transform:lowercase; }
+    .day { min-height:104px; border-radius:18px; border:1px solid var(--line); background:#fbfbfa; padding:10px; display:flex; flex-direction:column; gap:8px; min-width:0; transition:.2s ease; cursor:pointer; text-align:left; }
+    .day:hover { background:var(--soft); transform:translateY(-2px); }
+    .day.other { opacity:.38; }
+    .day.today { border-color:var(--black); background:white; }
+    .day.selected { box-shadow:inset 0 0 0 2px var(--black); }
+    .day-number { font-size:14px; font-weight:600; }
+    .mini-events { display:grid; gap:4px; }
+    .mini-event { border-radius:999px; padding:4px 7px; font-size:11px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:white; }
+    .week-view,.day-view { display:grid; gap:10px; }
+    .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
+    .week-column { min-height:520px; border:1px solid var(--line); background:#fbfbfa; border-radius:20px; padding:12px; cursor:pointer; transition:.2s ease; }
+    .week-column:hover { background:var(--soft); }
+    .week-column.today { border-color:var(--black); background:white; }
+    .week-date { font-weight:600; letter-spacing:-.03em; margin-bottom:2px; }
+    .week-name { color:var(--muted); font-size:12px; margin-bottom:12px; }
+    .large-event,.time-event { border-radius:16px; padding:11px; color:white; margin-bottom:8px; cursor:pointer; }
+    .large-event-title { font-size:13px; font-weight:600; margin-bottom:4px; line-height:1.25; }
+    .large-event-meta { font-size:12px; opacity:.82; line-height:1.3; }
+    .day-timeline { border:1px solid var(--line); border-radius:22px; background:#fbfbfa; overflow:hidden; }
+    .time-row { display:grid; grid-template-columns:72px 1fr; min-height:56px; border-bottom:1px solid var(--line); }
+    .time-row:last-child { border-bottom:none; }
+    .time-label { color:var(--muted); font-size:12px; padding:12px; border-right:1px solid var(--line); }
+    .time-cell { padding:7px; display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; }
+    .time-event { min-width:140px; padding:8px 10px; }
+    .side { display:grid; gap:18px; }
+    .side-card { padding:22px; }
+    .side-title { font-size:20px; font-weight:600; letter-spacing:-.04em; margin-bottom:16px; }
+    .form { display:grid; gap:10px; }
+    input,textarea { width:100%; border:1px solid var(--line); background:#fbfbfa; border-radius:16px; padding:13px 14px; font-size:14px; color:var(--text); outline:none; }
+    input:focus,textarea:focus { border-color:var(--black); background:white; }
+    textarea { min-height:74px; resize:vertical; }
+    .two-cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .add-btn { background:var(--black); color:white; border-radius:999px; padding:14px 16px; font-weight:600; margin-top:4px; transition:.2s ease; }
+    .add-btn:hover { transform:translateY(-1px); box-shadow:0 10px 25px rgba(0,0,0,.12); }
+    .event-list,.reminder-list { display:grid; gap:10px; }
+    .event-item,.reminder-item { border:1px solid var(--line); border-radius:18px; padding:14px; background:#fbfbfa; display:grid; gap:8px; cursor:pointer; transition:.2s ease; }
+    .event-item:hover,.reminder-item:hover { background:var(--soft); }
+    .reminder-item.done { opacity:.48; }
+    .reminder-item.done .event-name { text-decoration:line-through; }
+    .reminder-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .kanban-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-items:start; }
+    .kanban-column { background:#fbfbfa; border:1px solid var(--line); border-radius:22px; padding:14px; min-height:520px; display:flex; flex-direction:column; gap:10px; }
+    .kanban-column-title { font-size:18px; font-weight:600; letter-spacing:-.04em; margin-bottom:4px; }
+    .kanban-count { color:var(--muted); font-size:12px; font-weight:500; }
+    .kanban-card { background:white; border:1px solid var(--line); border-radius:18px; padding:14px; display:grid; gap:8px; cursor:grab; transition:.2s ease; }
+    .kanban-card:hover { transform:translateY(-2px); box-shadow:0 12px 24px rgba(0,0,0,.05); }
+    .kanban-card.dragging { opacity:.45; }
+    .kanban-column.drag-over { background:var(--soft); }
+    .kanban-delete-zone { margin-top:14px; border:1px dashed var(--line); background:#fbfbfa; border-radius:18px; padding:14px; color:var(--muted); font-size:14px; text-align:center; transition:.2s ease; }
+    .kanban-delete-zone.drag-over { border-color:var(--black); background:var(--soft); color:var(--text); }
+    .kanban-card-title { font-weight:600; letter-spacing:-.02em; line-height:1.3; }
+    .kanban-card-description { color:var(--muted); font-size:13px; line-height:1.45; }
+    .diary-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+    .diary-card { width:100%; text-align:left; background:#fbfbfa; border:1px solid var(--line); border-radius:22px; padding:18px; display:grid; gap:10px; transition:.2s ease; }
+    .diary-card:hover { transform:translateY(-2px); box-shadow:0 12px 24px rgba(0,0,0,.05); }
+    .diary-title { font-size:18px; font-weight:600; letter-spacing:-.04em; line-height:1.25; }
+    .diary-date { color:var(--muted); font-size:13px; line-height:1.4; }
+    .tiny-btn { background:var(--soft); color:var(--text); border-radius:999px; padding:8px 11px; font-size:12px; font-weight:500; transition:.2s ease; }
+    .tiny-btn:hover { background:var(--black); color:white; }
+    .event-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+    .event-name { font-weight:600; letter-spacing:-.02em; line-height:1.3; }
+    .event-time,.event-note,.event-repeat { color:var(--muted); font-size:13px; line-height:1.4; }
+    .color-dot { width:10px; height:10px; border-radius:50%; margin-top:4px; flex:0 0 auto; }
+    .empty { color:var(--muted); line-height:1.5; font-size:14px; background:#fbfbfa; border:1px dashed var(--line); border-radius:18px; padding:18px; }
+    .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.26); display:none; align-items:center; justify-content:center; padding:22px; z-index:10; }
+    .modal-backdrop.show { display:flex; }
+    .modal { width:min(480px,100%); background:white; border-radius:28px; padding:24px; box-shadow:0 28px 90px rgba(0,0,0,.2); }
+    .modal-color { width:42px; height:42px; border-radius:50%; margin-bottom:18px; }
+    .modal-title { font-size:30px; font-weight:600; letter-spacing:-.06em; margin-bottom:8px; line-height:1.05; }
+    .modal-meta { color:var(--muted); line-height:1.6; margin-bottom:18px; }
+    .modal-note { background:#f8f8f5; border:1px solid var(--line); border-radius:18px; padding:14px; color:#333; line-height:1.6; margin-bottom:18px; white-space:pre-wrap; }
+    .modal-actions { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .danger-btn { background:#111; color:white; border-radius:999px; padding:11px 15px; }
+    .hidden { display:none !important; }
+    @media (max-width:980px){ .layout{grid-template-columns:1fr;} .week-grid{grid-template-columns:1fr;} .week-column{min-height:120px;} .kanban-grid,.diary-grid{grid-template-columns:1fr;} .kanban-column{min-height:160px;} }
+    @media (max-width:640px){ .page{width:min(100% - 20px,1180px); padding-top:18px;} .topbar,.calendar-head{align-items:flex-start; flex-direction:column;} .panel,.side-card,.home-card{border-radius:20px;} .weekdays,.month-grid{gap:5px;} .day{min-height:82px; border-radius:14px; padding:8px;} .mini-event{display:none;} .two-cols{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+  <section class="home-page">
+    <div class="home-card">
+      <h1 class="home-title">flo.</h1>
+      <div class="home-actions">
+        <a class="primary-btn" href="#calendar">calendar</a>
+        <a class="primary-btn" href="#reminders">reminders</a>
+        <a class="primary-btn" href="#kanban">kanban</a>
+        <a class="primary-btn" href="#diary">diary</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="calendar-page page">
+    <header class="topbar"><h1 class="brandless-title">calendar.</h1><div class="top-actions"><a class="secondary-btn" href="#home">home</a></div></header>
+    <section class="layout">
+      <div class="panel">
+        <div class="calendar-head"><div class="month-title" id="rangeTitle"></div><div class="btn-row"><button class="icon-btn" id="prevRange">←</button><button class="icon-btn" id="nextRange">→</button></div></div>
+        <div class="view-switcher"><button class="view-btn active" data-view="month">month</button><button class="view-btn" data-view="week">week</button><button class="view-btn" data-view="day">day</button></div>
+        <section id="monthView"><div class="weekdays"><div>sun</div><div>mon</div><div>tue</div><div>wed</div><div>thu</div><div>fri</div><div>sat</div></div><div class="month-grid" id="monthGrid"></div></section>
+        <section id="weekView" class="week-view hidden"><div class="week-grid" id="weekGrid"></div></section>
+        <section id="dayView" class="day-view hidden"><div class="day-timeline" id="dayTimeline"></div></section>
+      </div>
+      <aside class="side">
+        <div class="side-card"><div class="side-title">add event</div><form class="form" id="eventForm">
+          <input id="eventTitle" type="text" placeholder="event name" required />
+          <input id="eventDate" type="date" required />
+          <div class="two-cols"><input id="eventTime" type="time" /><input id="eventEndTime" type="time" /></div>
+          <div class="two-cols"><div class="custom-select" id="repeatDropdown"><button class="select-button" id="repeatButton" type="button"><span id="repeatLabel">does not repeat</span><span class="select-arrow">⌄</span></button><div class="select-menu" id="repeatMenu"><button class="select-option active" type="button" data-value="none">does not repeat</button><button class="select-option" type="button" data-value="weekly">weekly</button><button class="select-option" type="button" data-value="monthly">monthly</button></div><input id="eventRepeat" type="hidden" value="none" /></div><div class="color-picker"><button class="color-button" type="button"><span>assign color</span><span class="color-preview" id="colorPreview"></span></button><input class="color-input" id="eventColor" type="color" value="#111111" /></div></div>
+          <textarea id="eventNote" placeholder="description"></textarea><button class="add-btn" type="submit">add event</button>
+        </form></div>
+        <div class="side-card"><div class="side-title" id="selectedTitle">selected day</div><div class="event-list" id="eventList"></div></div>
+      </aside>
+    </section>
+  </main>
+
+  <main class="reminders-page page">
+    <header class="topbar"><h1 class="brandless-title">reminders.</h1><div class="top-actions"><a class="secondary-btn" href="#home">home</a></div></header>
+    <section class="layout"><div class="panel"><div class="calendar-head"><div class="month-title">all reminders</div></div><div class="reminder-list" id="reminderList"></div></div><aside class="side"><div class="side-card"><div class="side-title">add reminder</div><form class="form" id="reminderForm"><input id="reminderTitle" type="text" placeholder="reminder name" required /><div class="two-cols"><input id="reminderDate" type="date" /><input id="reminderTime" type="time" /></div><textarea id="reminderDescription" placeholder="description"></textarea><button class="add-btn" type="submit">add reminder</button></form></div></aside></section>
+  </main>
+
+  <main class="kanban-page page">
+    <header class="topbar"><h1 class="brandless-title">kanban.</h1><div class="top-actions"><a class="secondary-btn" href="#home">home</a></div></header>
+    <section class="layout"><div class="panel"><div class="kanban-grid"><div class="kanban-column" data-status="todo"><div class="kanban-column-title">to do <span class="kanban-count" id="todoCount">0</span></div><div id="todoColumn"></div></div><div class="kanban-column" data-status="doing"><div class="kanban-column-title">doing <span class="kanban-count" id="doingCount">0</span></div><div id="doingColumn"></div></div><div class="kanban-column" data-status="done"><div class="kanban-column-title">done <span class="kanban-count" id="doneCount">0</span></div><div id="doneColumn"></div></div></div></div><aside class="side"><div class="side-card"><div class="side-title">add card</div><form class="form" id="kanbanForm"><input id="kanbanTitle" type="text" placeholder="card name" required /><textarea id="kanbanDescription" placeholder="description"></textarea><div class="color-picker"><button class="color-button" type="button"><span>assign color</span><span class="color-preview" id="kanbanColorPreview"></span></button><input class="color-input" id="kanbanColor" type="color" value="#111111" /></div><button class="add-btn" type="submit">add card</button></form><div class="kanban-delete-zone" id="kanbanDeleteZone">drag card here to delete</div></div></aside></section>
+  </main>
+
+  <main class="diary-page page">
+    <header class="topbar"><h1 class="brandless-title">diary.</h1><div class="top-actions"><a class="secondary-btn" href="#home">home</a></div></header>
+    <section class="layout"><div class="panel"><div class="calendar-head"><div class="month-title">saved entries</div></div><div class="diary-grid" id="diaryGrid"></div></div><aside class="side"><div class="side-card"><div class="side-title">add entry</div><form class="form" id="diaryForm"><input id="diaryTitle" type="text" placeholder="entry title" required /><textarea id="diaryDescription" placeholder="writing"></textarea><button class="add-btn" type="submit">add entry</button></form></div></aside></section>
+  </main>
+
+  <div class="modal-backdrop" id="diaryModal"><div class="modal"><div class="modal-title" id="diaryModalTitle"></div><div class="modal-meta" id="diaryModalMeta"></div><div class="modal-note" id="diaryModalWriting"></div><div class="modal-actions"><button class="secondary-btn" id="closeDiaryModal">close</button><button class="danger-btn" id="deleteDiaryEntry">delete entry</button></div></div></div>
+  <div class="modal-backdrop" id="eventModal"><div class="modal"><div class="modal-color" id="modalColor"></div><div class="modal-title" id="modalTitle"></div><div class="modal-meta" id="modalMeta"></div><div class="modal-note" id="modalNote"></div><div class="modal-actions"><button class="secondary-btn" id="closeModal">close</button><button class="danger-btn" id="deleteEvent">delete event</button></div></div></div>
+
+  <script>
+    const body=document.body,rangeTitle=document.getElementById("rangeTitle"),monthGrid=document.getElementById("monthGrid"),weekGrid=document.getElementById("weekGrid"),dayTimeline=document.getElementById("dayTimeline"),monthView=document.getElementById("monthView"),weekView=document.getElementById("weekView"),dayView=document.getElementById("dayView"),viewButtons=document.querySelectorAll(".view-btn"),eventForm=document.getElementById("eventForm"),eventTitle=document.getElementById("eventTitle"),eventDate=document.getElementById("eventDate"),eventTime=document.getElementById("eventTime"),eventEndTime=document.getElementById("eventEndTime"),eventRepeat=document.getElementById("eventRepeat"),repeatButton=document.getElementById("repeatButton"),repeatLabel=document.getElementById("repeatLabel"),repeatMenu=document.getElementById("repeatMenu"),repeatOptions=document.querySelectorAll(".select-option"),eventColor=document.getElementById("eventColor"),colorPreview=document.getElementById("colorPreview"),eventNote=document.getElementById("eventNote"),eventList=document.getElementById("eventList"),selectedTitle=document.getElementById("selectedTitle"),prevRange=document.getElementById("prevRange"),nextRange=document.getElementById("nextRange"),eventModal=document.getElementById("eventModal"),modalColor=document.getElementById("modalColor"),modalTitle=document.getElementById("modalTitle"),modalMeta=document.getElementById("modalMeta"),modalNote=document.getElementById("modalNote"),closeModal=document.getElementById("closeModal"),deleteEventButton=document.getElementById("deleteEvent"),reminderForm=document.getElementById("reminderForm"),reminderTitle=document.getElementById("reminderTitle"),reminderDate=document.getElementById("reminderDate"),reminderTime=document.getElementById("reminderTime"),reminderDescription=document.getElementById("reminderDescription"),reminderList=document.getElementById("reminderList"),kanbanForm=document.getElementById("kanbanForm"),kanbanTitle=document.getElementById("kanbanTitle"),kanbanDescription=document.getElementById("kanbanDescription"),kanbanColor=document.getElementById("kanbanColor"),kanbanColorPreview=document.getElementById("kanbanColorPreview"),todoColumn=document.getElementById("todoColumn"),doingColumn=document.getElementById("doingColumn"),doneColumn=document.getElementById("doneColumn"),todoCount=document.getElementById("todoCount"),doingCount=document.getElementById("doingCount"),doneCount=document.getElementById("doneCount"),kanbanColumns=document.querySelectorAll(".kanban-column"),kanbanDeleteZone=document.getElementById("kanbanDeleteZone"),diaryForm=document.getElementById("diaryForm"),diaryTitle=document.getElementById("diaryTitle"),diaryDescription=document.getElementById("diaryDescription"),diaryGrid=document.getElementById("diaryGrid"),diaryModal=document.getElementById("diaryModal"),diaryModalTitle=document.getElementById("diaryModalTitle"),diaryModalMeta=document.getElementById("diaryModalMeta"),diaryModalWriting=document.getElementById("diaryModalWriting"),closeDiaryModal=document.getElementById("closeDiaryModal"),deleteDiaryEntry=document.getElementById("deleteDiaryEntry");
+    const today=new Date(); let view="month",currentDate=new Date(today.getFullYear(),today.getMonth(),1),selectedDate=toDateKey(today),selectedEventId=null,selectedDiaryId=null,events=JSON.parse(localStorage.getItem("calendarEvents"))||[],reminders=JSON.parse(localStorage.getItem("reminders"))||[],kanbanCards=JSON.parse(localStorage.getItem("kanbanCards"))||[],diary=JSON.parse(localStorage.getItem("diary"))||[]; eventDate.value=selectedDate;
+    function route(){body.classList.toggle("show-calendar",location.hash==="#calendar");body.classList.toggle("show-reminders",location.hash==="#reminders");body.classList.toggle("show-kanban",location.hash==="#kanban");body.classList.toggle("show-diary",location.hash==="#diary");renderReminders();renderKanban();renderDiary()} window.addEventListener("hashchange",route); if(!location.hash)location.hash="#home"; route();
+    function saveEvents(){localStorage.setItem("calendarEvents",JSON.stringify(events))} function saveReminders(){localStorage.setItem("reminders",JSON.stringify(reminders))} function saveKanban(){localStorage.setItem("kanbanCards",JSON.stringify(kanbanCards))} function saveDiary(){localStorage.setItem("diary",JSON.stringify(diary))}
+    function toDateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`} function fromDateKey(k){const[y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)} function addDays(d,a){const c=new Date(d);c.setDate(c.getDate()+a);return c} function addMonths(d,a){const c=new Date(d);c.setMonth(c.getMonth()+a);return c} function startOfWeek(d){return addDays(d,-d.getDay())} function formatDate(k,o={}){return fromDateKey(k).toLocaleDateString("en-US",o)}
+    function eventOccursOn(e,k){if(e.date===k)return true;if(e.repeat==="none")return false;const s=fromDateKey(e.date),c=fromDateKey(k);if(c<s)return false;if(e.repeat==="weekly")return s.getDay()===c.getDay();if(e.repeat==="monthly")return s.getDate()===c.getDate();return false} function eventsForDate(k){return events.filter(e=>eventOccursOn(e,k)).sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"))}
+    function setView(v){view=v;viewButtons.forEach(b=>b.classList.toggle("active",b.dataset.view===view));monthView.classList.toggle("hidden",view!=="month");weekView.classList.toggle("hidden",view!=="week");dayView.classList.toggle("hidden",view!=="day");render()} function render(){if(view==="month")renderMonth();if(view==="week")renderWeek();if(view==="day")renderDay();renderEvents()}
+    function renderMonth(){monthGrid.innerHTML="";const y=currentDate.getFullYear(),m=currentDate.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-first.getDay());rangeTitle.textContent=currentDate.toLocaleDateString("en-US",{month:"long",year:"numeric"}).toLowerCase();for(let i=0;i<42;i++){const d=addDays(start,i),k=toDateKey(d),evs=eventsForDate(k),day=document.createElement("button");day.className="day";if(d.getMonth()!==m)day.classList.add("other");if(k===toDateKey(today))day.classList.add("today");if(k===selectedDate)day.classList.add("selected");day.innerHTML=`<span class="day-number">${d.getDate()}</span><span class="mini-events">${evs.slice(0,3).map(e=>`<span class="mini-event" style="background:${e.color}">${escapeHTML(e.title)}</span>`).join("")}</span>`;day.addEventListener("click",()=>selectDate(k));monthGrid.appendChild(day)}}
+    function renderWeek(){weekGrid.innerHTML="";const start=startOfWeek(fromDateKey(selectedDate)),end=addDays(start,6);rangeTitle.textContent=`${start.toLocaleDateString("en-US",{month:"short",day:"numeric"}).toLowerCase()} - ${end.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}).toLowerCase()}`;for(let i=0;i<7;i++){const d=addDays(start,i),k=toDateKey(d),evs=eventsForDate(k),col=document.createElement("div");col.className="week-column";if(k===toDateKey(today))col.classList.add("today");col.innerHTML=`<div class="week-date">${d.getDate()}</div><div class="week-name">${d.toLocaleDateString("en-US",{weekday:"long"}).toLowerCase()}</div>${evs.map(eventBlock).join("")}`;col.addEventListener("click",e=>{if(!e.target.closest(".large-event"))selectDate(k)});weekGrid.appendChild(col)}}
+    function renderDay(){dayTimeline.innerHTML="";const evs=eventsForDate(selectedDate);rangeTitle.textContent=formatDate(selectedDate,{weekday:"long",month:"long",day:"numeric",year:"numeric"}).toLowerCase();for(let h=6;h<=22;h++){const row=document.createElement("div"),txt=String(h).padStart(2,"0")+":00",hourEvents=evs.filter(e=>(e.time||"").startsWith(String(h).padStart(2,"0"))),allDay=h===6?evs.filter(e=>!e.time):[];row.className="time-row";row.innerHTML=`<div class="time-label">${txt}</div><div class="time-cell">${allDay.map(timeEventBlock).join("")}${hourEvents.map(timeEventBlock).join("")}</div>`;dayTimeline.appendChild(row)}}
+    function eventBlock(e){return `<div class="large-event" style="background:${e.color}" onclick="openEvent('${e.id}')"><div class="large-event-title">${escapeHTML(e.title)}</div><div class="large-event-meta">${formatEventTime(e)}</div></div>`} function timeEventBlock(e){return `<div class="time-event" style="background:${e.color}" onclick="openEvent('${e.id}')"><div class="large-event-title">${escapeHTML(e.title)}</div><div class="large-event-meta">${formatEventTime(e)}</div></div>`}
+    function selectDate(k){selectedDate=k;eventDate.value=selectedDate;currentDate=new Date(fromDateKey(k).getFullYear(),fromDateKey(k).getMonth(),1);render()} function formatEventTime(e){if(!e.time)return"all day";if(e.endTime)return`${e.time} - ${e.endTime}`;return e.time}
+    function renderEvents(){selectedTitle.textContent=formatDate(selectedDate,{weekday:"long",month:"long",day:"numeric"}).toLowerCase();const evs=eventsForDate(selectedDate);if(!evs.length){eventList.innerHTML=`<div class="empty">no events yet.</div>`;return}eventList.innerHTML=evs.map(e=>`<div class="event-item" onclick="openEvent('${e.id}')"><div class="event-top"><div><div class="event-name">${escapeHTML(e.title)}</div><div class="event-time">${formatEventTime(e)}</div></div><span class="color-dot" style="background:${e.color}"></span></div>${e.repeat!=="none"?`<div class="event-repeat">repeats ${e.repeat}</div>`:""}${e.note?`<div class="event-note">${escapeHTML(e.note)}</div>`:""}</div>`).join("")}
+    function openEvent(id){const e=events.find(x=>x.id===id);if(!e)return;selectedEventId=id;modalColor.style.background=e.color;modalTitle.textContent=e.title;modalMeta.textContent=`${formatDate(e.date,{weekday:"long",month:"long",day:"numeric",year:"numeric"}).toLowerCase()} • ${formatEventTime(e)}${e.repeat!=="none"?` • repeats ${e.repeat}`:""}`;modalNote.textContent=e.note||"no description";eventModal.classList.add("show")} function closeEventModal(){eventModal.classList.remove("show");selectedEventId=null} function deleteSelectedEvent(){if(!selectedEventId)return;events=events.filter(e=>e.id!==selectedEventId);saveEvents();closeEventModal();render()}
+    function formatReminderTime(r){if(!r.date&&!r.time)return"no time set";const d=r.date?formatDate(r.date,{month:"long",day:"numeric",year:"numeric"}).toLowerCase():"no date";return`${d}${r.time?` • ${r.time}`:""}`} function renderReminders(){if(!reminderList)return;if(!reminders.length){reminderList.innerHTML=`<div class="empty">no reminders yet.</div>`;return}reminderList.innerHTML=reminders.slice().sort((a,b)=>(a.date||"9999-99-99").localeCompare(b.date||"9999-99-99")||(a.time||"99:99").localeCompare(b.time||"99:99")).map(r=>`<div class="reminder-item ${r.done?"done":""}"><div class="event-top"><div><div class="event-name">${escapeHTML(r.title)}</div><div class="event-time">${formatReminderTime(r)}</div></div></div>${r.description?`<div class="event-note">${escapeHTML(r.description)}</div>`:""}<div class="reminder-actions"><button class="tiny-btn" onclick="toggleReminder('${r.id}')">${r.done?"mark active":"mark done"}</button><button class="tiny-btn" onclick="deleteReminder('${r.id}')">delete</button></div></div>`).join("")} function toggleReminder(id){reminders=reminders.map(r=>r.id===id?{...r,done:!r.done}:r);saveReminders();renderReminders()} function deleteReminder(id){reminders=reminders.filter(r=>r.id!==id);saveReminders();renderReminders()}
+    function renderKanban(){if(!todoColumn)return;const cols={todo:todoColumn,doing:doingColumn,done:doneColumn};Object.values(cols).forEach(c=>c.innerHTML="");kanbanCards.forEach(c=>{const el=document.createElement("div");el.className="kanban-card";el.draggable=true;el.dataset.id=c.id;el.style.borderLeft=`8px solid ${c.color||"#111"}`;el.innerHTML=`<div class="kanban-card-title">${escapeHTML(c.title)}</div>${c.description?`<div class="kanban-card-description">${escapeHTML(c.description)}</div>`:""}`;el.addEventListener("dragstart",()=>el.classList.add("dragging"));el.addEventListener("dragend",()=>el.classList.remove("dragging"));cols[c.status].appendChild(el)});todoCount.textContent=kanbanCards.filter(c=>c.status==="todo").length;doingCount.textContent=kanbanCards.filter(c=>c.status==="doing").length;doneCount.textContent=kanbanCards.filter(c=>c.status==="done").length} function moveKanbanCard(id,status){kanbanCards=kanbanCards.map(c=>c.id===id?{...c,status}:c);saveKanban();renderKanban()} function deleteKanbanCard(id){kanbanCards=kanbanCards.filter(c=>c.id!==id);saveKanban();renderKanban()}
+    function formatDiaryDate(e){if(e.createdAt)return new Date(e.createdAt).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}).toLowerCase();return e.date?formatDate(e.date,{month:"long",day:"numeric",year:"numeric"}).toLowerCase():"no date"} function renderDiary(){if(!diaryGrid)return;if(!diary.length){diaryGrid.innerHTML=`<div class="empty">no entries yet.</div>`;return}diaryGrid.innerHTML=diary.slice().sort((a,b)=>(b.createdAt||b.date||"0000-00-00").localeCompare(a.createdAt||a.date||"0000-00-00")).map(e=>`<button class="diary-card" onclick="openDiary('${e.id}')"><div class="diary-title">${escapeHTML(e.title)}</div><div class="diary-date">${formatDiaryDate(e)}</div></button>`).join("")} function openDiary(id){const e=diary.find(x=>x.id===id);if(!e)return;selectedDiaryId=id;diaryModalTitle.textContent=e.title;diaryModalMeta.textContent=e.createdAt?new Date(e.createdAt).toLocaleString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}).toLowerCase():"no date";diaryModalWriting.textContent=e.description||"no writing";diaryModal.classList.add("show")} function closeDiaryEntryModal(){diaryModal.classList.remove("show");selectedDiaryId=null} function deleteDiary(id){diary=diary.filter(e=>e.id!==id);saveDiary();renderDiary()} function deleteSelectedDiary(){if(!selectedDiaryId)return;deleteDiary(selectedDiaryId);closeDiaryEntryModal()}
+    function escapeHTML(t){return String(t).replace(/[&<>'"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#039;",'"':"&quot;"}[ch]))}
+    repeatButton.addEventListener("click",()=>{repeatMenu.classList.toggle("show");repeatButton.classList.toggle("open")});repeatOptions.forEach(o=>o.addEventListener("click",()=>{eventRepeat.value=o.dataset.value;repeatLabel.textContent=o.textContent;repeatOptions.forEach(i=>i.classList.remove("active"));o.classList.add("active");repeatMenu.classList.remove("show");repeatButton.classList.remove("open")}));document.addEventListener("click",e=>{if(!e.target.closest("#repeatDropdown")){repeatMenu.classList.remove("show");repeatButton.classList.remove("open")}});eventColor.addEventListener("input",()=>colorPreview.style.background=eventColor.value);kanbanColor.addEventListener("input",()=>kanbanColorPreview.style.background=kanbanColor.value);
+    eventForm.addEventListener("submit",e=>{e.preventDefault();events.push({id:crypto.randomUUID(),title:eventTitle.value.trim(),date:eventDate.value,time:eventTime.value,endTime:eventEndTime.value,repeat:eventRepeat.value,color:eventColor.value,note:eventNote.value.trim()});selectedDate=eventDate.value;currentDate=new Date(fromDateKey(selectedDate).getFullYear(),fromDateKey(selectedDate).getMonth(),1);saveEvents();eventForm.reset();eventDate.value=selectedDate;eventRepeat.value="none";repeatLabel.textContent="does not repeat";repeatOptions.forEach(i=>i.classList.toggle("active",i.dataset.value==="none"));eventColor.value="#111111";colorPreview.style.background="#111111";render()});
+    reminderForm.addEventListener("submit",e=>{e.preventDefault();reminders.push({id:crypto.randomUUID(),title:reminderTitle.value.trim(),date:reminderDate.value,time:reminderTime.value,description:reminderDescription.value.trim(),done:false});saveReminders();reminderForm.reset();renderReminders()});kanbanForm.addEventListener("submit",e=>{e.preventDefault();kanbanCards.push({id:crypto.randomUUID(),title:kanbanTitle.value.trim(),description:kanbanDescription.value.trim(),color:kanbanColor.value,status:"todo"});saveKanban();kanbanForm.reset();kanbanColor.value="#111111";kanbanColorPreview.style.background="#111111";renderKanban()});diaryForm.addEventListener("submit",e=>{e.preventDefault();diary.push({id:crypto.randomUUID(),title:diaryTitle.value.trim(),createdAt:new Date().toISOString(),description:diaryDescription.value.trim()});saveDiary();diaryForm.reset();renderDiary()});
+    viewButtons.forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));prevRange.addEventListener("click",()=>{if(view==="month")currentDate=addMonths(currentDate,-1);if(view==="week")selectedDate=toDateKey(addDays(fromDateKey(selectedDate),-7));if(view==="day")selectedDate=toDateKey(addDays(fromDateKey(selectedDate),-1));eventDate.value=selectedDate;render()});nextRange.addEventListener("click",()=>{if(view==="month")currentDate=addMonths(currentDate,1);if(view==="week")selectedDate=toDateKey(addDays(fromDateKey(selectedDate),7));if(view==="day")selectedDate=toDateKey(addDays(fromDateKey(selectedDate),1));eventDate.value=selectedDate;render()});
+    kanbanColumns.forEach(col=>{col.addEventListener("dragover",e=>{e.preventDefault();col.classList.add("drag-over")});col.addEventListener("dragleave",()=>col.classList.remove("drag-over"));col.addEventListener("drop",()=>{const d=document.querySelector(".kanban-card.dragging");if(!d)return;moveKanbanCard(d.dataset.id,col.dataset.status);col.classList.remove("drag-over")})});kanbanDeleteZone.addEventListener("dragover",e=>{e.preventDefault();kanbanDeleteZone.classList.add("drag-over")});kanbanDeleteZone.addEventListener("dragleave",()=>kanbanDeleteZone.classList.remove("drag-over"));kanbanDeleteZone.addEventListener("drop",()=>{const d=document.querySelector(".kanban-card.dragging");if(!d)return;deleteKanbanCard(d.dataset.id);kanbanDeleteZone.classList.remove("drag-over")});
+    closeDiaryModal.addEventListener("click",closeDiaryEntryModal);deleteDiaryEntry.addEventListener("click",deleteSelectedDiary);diaryModal.addEventListener("click",e=>{if(e.target===diaryModal)closeDiaryEntryModal()});closeModal.addEventListener("click",closeEventModal);deleteEventButton.addEventListener("click",deleteSelectedEvent);eventModal.addEventListener("click",e=>{if(e.target===eventModal)closeEventModal()});
+    render();renderReminders();renderKanban();renderDiary();
+  </script>
+</body>
+</html>
